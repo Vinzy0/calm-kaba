@@ -1,22 +1,22 @@
-# Calm Kaba
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/hero-dark.svg">
+  <img src="docs/readme/hero-light.svg" alt="Calm Kaba screens anxiety-related behaviors on-device. Built with Flutter, Kotlin, and LightGBM." width="100%">
+</picture>
 
-Calm Kaba is an Android thesis app that screens for selected anxiety-related behaviors on-device and offers symptom information and coping exercises.
-
-**My role:** I owned the mobile app, including the Flutter UI, Android camera integration, Kotlin feature pipeline, on-device inference, and Kotlin/Python parity tests. My teammates trained the models.
-
-**Stack:** Flutter and Dart for the UI, CameraX for the camera, MediaPipe for face, pose, and hand landmarks, and Kotlin and native LightGBM for on-device scoring.
+I built the Android app for our team thesis project, including the Flutter UI, camera integration, Kotlin feature pipeline, on-device inference, and Kotlin/Python parity tests. My teammates trained the models.
 
 ## Run it
 
 The [Android build guide](CAMERA_INTEGRATION.md) covers toolchain setup, building the live camera app from `main`, and running it on a phone or emulator.
 
-## Key decisions
+## How it works
 
-- Keep camera frames in memory and score seven independent LightGBM models on the device.
-- Show **Unavailable** when tracking is insufficient, so missing evidence stays distinct from a low score.
-- Check Kotlin features and native scores against the Python pipeline. The app is for screening and education only.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/how-it-works-dark.svg">
+  <img src="docs/readme/how-it-works-light.svg" alt="CameraX captures frames and MediaPipe tracks landmarks. Kotlin builds features from rolling windows. Seven LightGBM models score behaviors on-device. The app shows a score or an unavailable result." width="100%">
+</picture>
 
-This public portfolio repository documents a team thesis project. Keep participant data out of the repository.
+Camera frames stay in memory, and I checked Kotlin features and native predictions against the Python pipeline. The app is for screening and education and includes symptom information and coping exercises.
 
 ## Lessons learned
 

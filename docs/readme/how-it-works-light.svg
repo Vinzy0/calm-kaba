@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="566" viewBox="0 0 1200 566" role="img" aria-labelledby="title description">
+  <title id="title">How Calm Kaba works</title>
+  <desc id="description">CameraX captures camera frames and MediaPipe finds landmarks. Kotlin turns rolling windows into features. Seven LightGBM models score behaviors on-device. The app shows a score or an unavailable result.</desc>
+
+  <rect width="1200" height="566" rx="18" fill="#FFFFFF"/>
+
+  <rect x="60" y="24" width="1080" height="104" rx="14" fill="#FBE3D2"/>
+  <rect x="60" y="162" width="1080" height="104" rx="14" fill="#F5F5F4"/>
+  <rect x="60" y="300" width="1080" height="104" rx="14" fill="#E9E2F8"/>
+  <rect x="60" y="438" width="1080" height="104" rx="14" fill="#E0EFDF"/>
+
+  <g fill="none" stroke="#1A1A1A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M600 135v18m-8-8 8 8 8-8"/>
+    <path d="M600 273v18m-8-8 8 8 8-8"/>
+    <path d="M600 411v18m-8-8 8 8 8-8"/>
+  </g>
+
+  <g font-family="Rubik, 'M PLUS Rounded 1c', ui-rounded, 'Segoe UI', system-ui, sans-serif" fill="#1A1A1A">
+    <g font-size="46" font-weight="500" letter-spacing="-0.92">
+      <text x="104" y="92">Camera frames</text>
+      <text x="104" y="230" fill="#1A1A1A">Kotlin features</text>
+      <text x="104" y="368">On-device models</text>
+      <text x="104" y="506">Screening result</text>
+    </g>
+    <g font-size="39" text-anchor="end">
+      <text x="1096" y="90">CameraX + MediaPipe</text>
+      <text x="1096" y="228" fill="#1A1A1A">Rolling windows</text>
+      <text x="1096" y="366">7 LightGBM classifiers</text>
+      <text x="1096" y="504">Score or unavailable</text>
+    </g>
+  </g>
+</svg>

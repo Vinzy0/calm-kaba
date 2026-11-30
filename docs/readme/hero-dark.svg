@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="340" viewBox="0 0 1200 340" role="img" aria-labelledby="title description">
+  <title id="title">calm-kaba.</title>
+  <desc id="description">Screens anxiety-related behaviors on-device. Built with Flutter, Kotlin, and LightGBM.</desc>
+
+  <rect width="1200" height="340" rx="18" fill="#0D0D0F"/>
+
+  <g fill="#ECEBE8" font-family="Rubik, 'M PLUS Rounded 1c', ui-rounded, 'Segoe UI', system-ui, sans-serif">
+    <text x="60" y="132" font-size="106" font-weight="500" letter-spacing="-2.12">calm-kaba<tspan fill="#EEDC9A">.</tspan></text>
+    <text x="64" y="201" font-size="44">Screens anxiety-related behaviors on-device.</text>
+
+    <g fill="#17171A">
+      <rect x="64" y="245" width="164" height="60" rx="6"/>
+      <rect x="242" y="245" width="151" height="60" rx="6"/>
+      <rect x="407" y="245" width="218" height="60" rx="6"/>
+    </g>
+    <g font-size="38" font-weight="500" text-anchor="middle" letter-spacing="-0.76">
+      <text x="146" y="288">Flutter</text>
+      <text x="317.5" y="288">Kotlin</text>
+      <text x="516" y="288">LightGBM</text>
+    </g>
+  </g>
+
+  <g aria-hidden="true" transform="translate(1014 48)">
+    <path d="M25 0H0V25 M84 0h25v25 M109 77v25H84 M25 102H0V77"
+          fill="none" stroke="#8A8A8A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="m31 45 23 25 24-25 M31 45h47" fill="none" stroke="#8A8A8A" stroke-width="3"/>
+    <circle cx="31" cy="45" r="6" fill="#ECEBE8"/>
+    <circle cx="78" cy="45" r="6" fill="#ECEBE8"/>
+    <circle cx="54" cy="70" r="8" fill="#C3DDBF"/>
+  </g>
+</svg>
