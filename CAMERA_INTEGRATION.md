@@ -51,5 +51,3 @@ The standard app build uses the assets in Git. Regenerating exports and parity f
 4. Leave Home or background the app while scanning. Confirm the camera privacy indicator clears and returning requires starting a fresh scan. Repeat camera scoring with airplane mode enabled.
 
 Parity checks measure agreement on shared inputs. A physical phone is needed to assess live tracking, preview alignment, and sustained frame rate across camera and lighting conditions. Model scores describe observed behaviors for screening and education.
-
-[Study notes and source pointers](docs/STUDY_NOTES.md)

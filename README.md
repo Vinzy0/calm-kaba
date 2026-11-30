@@ -18,11 +18,9 @@ The [Android build guide](CAMERA_INTEGRATION.md) covers toolchain setup, buildin
 
 This public portfolio repository documents a team thesis project. Keep participant data out of the repository.
 
-## What the AI got wrong
+## Lessons learned
 
-During development, an AI-assisted implementation reused a calibration baseline across scans. The fix recalibrated each scan to match the training setup. [Implementation](https://github.com/Vinzy0/calm-kaba/commit/3d8caf9) · [Fix](https://github.com/Vinzy0/calm-kaba/commit/ae65213)
-
-[Study notes and interview questions](docs/STUDY_NOTES.md)
+During development, an early version reused one calibration baseline across every scan. I changed it to recalibrate each scan, matching how the training data was collected. [Before](https://github.com/Vinzy0/calm-kaba/commit/3d8caf9) · [Fix](https://github.com/Vinzy0/calm-kaba/commit/ae65213)
 
 ## Symptoms List
 
