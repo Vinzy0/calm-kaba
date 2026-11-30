@@ -1,6 +1,6 @@
 # Calm Kaba study notes
 
-`main` is the Flutter prototype. Its [detection service](../lib/services/detection_service.dart) uses a timer to emit simulated results. The camera and model walkthrough below follows the [camera integration snapshot](https://github.com/Vinzy0/calm-kaba/tree/2faeb3e0a7ff0141d462d54f761677c60f0292cd). Vince owned the mobile integration and UI. His teammates trained the models.
+I owned the mobile app, including the Flutter UI, Android camera integration, Kotlin feature extraction, on-device inference, and parity tests. My teammates trained the models. These notes follow the live camera pipeline on `main`.
 
 ## How the data flows
 
@@ -26,16 +26,16 @@
 6. **Why seven classifiers?** Each model scores one behavior. The app applies a threshold to each score, so several behaviors can qualify in the same window.
 7. **What happens when tracking is lost?** The app can report an unavailable score for the affected behavior. After a long interruption, the window starts fresh.
 8. **What do parity tests tell you?** Given the same inputs, they check whether the Android pipeline matches the Python features and scores within tolerance. Live camera performance and clinical validity require separate evidence.
-9. **What went wrong with calibration?** In a later experiment, AI-assisted code reused a baseline across scans. Recalibrating each scan brought inference back in line with the training setup. [Implementation][calibration-start] · [Fix][calibration-fix]
+9. **What went wrong with calibration?** During development, AI-assisted code reused a baseline across scans. Recalibrating each scan brought inference back in line with the training setup. [Implementation][calibration-start] · [Fix][calibration-fix]
 10. **What would you test by hand?** I'd run the release APK on a phone, check overlays while moving and rotating, then confirm that lost tracking shows an unavailable result and that backgrounding releases the camera.
 
-[activity]: https://github.com/Vinzy0/calm-kaba/blob/2faeb3e0a7ff0141d462d54f761677c60f0292cd/android/app/src/main/kotlin/com/example/thesis_anxiety/MainActivity.kt
-[camera]: https://github.com/Vinzy0/calm-kaba/blob/2faeb3e0a7ff0141d462d54f761677c60f0292cd/android/app/src/main/kotlin/com/example/thesis_anxiety/CameraPanel.kt
-[features]: https://github.com/Vinzy0/calm-kaba/blob/2faeb3e0a7ff0141d462d54f761677c60f0292cd/android/app/src/main/kotlin/com/example/thesis_anxiety/FeatureEngine.kt
-[models]: https://github.com/Vinzy0/calm-kaba/blob/2faeb3e0a7ff0141d462d54f761677c60f0292cd/android/app/src/main/kotlin/com/example/thesis_anxiety/ModelBank.kt
-[jni]: https://github.com/Vinzy0/calm-kaba/blob/2faeb3e0a7ff0141d462d54f761677c60f0292cd/android/app/src/main/cpp/bridge.cpp
-[service]: https://github.com/Vinzy0/calm-kaba/blob/2faeb3e0a7ff0141d462d54f761677c60f0292cd/lib/services/detection_service.dart
-[logs]: https://github.com/Vinzy0/calm-kaba/blob/2faeb3e0a7ff0141d462d54f761677c60f0292cd/lib/services/log_service.dart
-[parity]: https://github.com/Vinzy0/calm-kaba/blob/2faeb3e0a7ff0141d462d54f761677c60f0292cd/android/app/src/test/kotlin/com/example/thesis_anxiety/PipelineParityTest.kt
+[activity]: ../android/app/src/main/kotlin/com/example/thesis_anxiety/MainActivity.kt
+[camera]: ../android/app/src/main/kotlin/com/example/thesis_anxiety/CameraPanel.kt
+[features]: ../android/app/src/main/kotlin/com/example/thesis_anxiety/FeatureEngine.kt
+[models]: ../android/app/src/main/kotlin/com/example/thesis_anxiety/ModelBank.kt
+[jni]: ../android/app/src/main/cpp/bridge.cpp
+[service]: ../lib/services/detection_service.dart
+[logs]: ../lib/services/log_service.dart
+[parity]: ../android/app/src/test/kotlin/com/example/thesis_anxiety/PipelineParityTest.kt
 [calibration-start]: https://github.com/Vinzy0/calm-kaba/commit/3d8caf9
 [calibration-fix]: https://github.com/Vinzy0/calm-kaba/commit/ae65213
