@@ -1,115 +1,38 @@
+# Calm Kaba
 
-# Anxiety Symptom Screening and Support Application
+Calm Kaba is an Android thesis app that screens for selected anxiety-related behaviors on-device and offers symptom information and coping exercises.
 
-## Overview
+**Vince's role:** Vince owned the mobile app, including the Flutter UI, Android camera integration, Kotlin feature pipeline, on-device inference, and Kotlin/Python parity tests. His teammates trained the models.
 
-Thesis_Anxiety is a Flutter-based mobile application designed to screen for selected anxiety-related behavioral indicators using computer vision and deep learning.
+**Stack:** Flutter and Dart for the UI, CameraX for the camera, MediaPipe for face, pose, and hand landmarks, and Kotlin and native LightGBM for on-device scoring.
 
-The application aims to help users explore selected behavioral patterns, access educational information about anxiety-related symptoms, and learn coping techniques that may support their well-being.
+## Run it
 
-**This application is a screening and informational tool, not a diagnostic tool.** Its results do not confirm or rule out an anxiety disorder and should not replace professional assessment or healthcare.
+For live camera scoring, follow the [Android build guide](CAMERA_INTEGRATION.md) for `codex/camera-behavior-integration`.
 
-## Features
+For a quick tour of the original UI with simulated detections, install Flutter and the Android toolchain, then connect an Android device or start an emulator:
 
-- **Symptom Screening** — Analyzes selected anxiety-related behavioral indicators using a deep learning model.
-- **Screening Results** — Displays the results of the system's analysis.
-- **Educational Resources** — Provides information about selected symptoms and their limitations.
-- **Coping Techniques** — Offers supportive techniques such as grounding, breathing regulation, and cognitive reframing.
-- **Interactive Interface** — Provides a mobile user experience developed using Flutter.
-- **Responsible Use Information** — Explains the limitations of automated screening and the importance of professional guidance.
-
-## Technologies Used
-
-- **Flutter** — Cross-platform mobile application framework
-- **Dart** — Programming language
-- **MediaPipe** — Visual landmark and movement feature extraction, where applicable
-- **Computer Vision and Deep Learning** — Analysis and classification of selected behavioral indicators
-
-*Update this list to match the libraries and models actually used in the project.*
-
-## Getting Started
-
-### Prerequisites
-
-Install the following tools:
-
-- [Flutter SDK](https://docs.flutter.dev/get-started/install)
-- [Android Studio](https://developer.android.com/studio)
-- Flutter and Dart plugins for Android Studio
-- An Android emulator or compatible physical device
-
-### Installation
-
-1. Clone the repository:
-
-   ```bash
-   git clone https://github.com/YOUR-USERNAME/Thesis_Anxiety.git
-   ```
-
-2. Navigate to the project directory:
-
-   ```bash
-   cd Thesis_Anxiety
-   ```
-
-3. Install dependencies:
-
-   ```bash
-   flutter pub get
-   ```
-
-4. Check the connected devices:
-
-   ```bash
-   flutter devices
-   ```
-
-5. Run the application:
-
-   ```bash
-   flutter run
-   ```
-
-Replace `YOUR-USERNAME` with the GitHub username that owns the repository.
-
-## Project Structure
-
-```text
-Thesis_Anxiety/
-├── android/               # Android platform files
-├── ios/                   # iOS platform files
-├── lib/                   # Main Dart application code
-├── test/                  # Application tests
-├── web/                   # Web platform files
-├── windows/               # Windows platform files
-├── pubspec.yaml            # Dependencies and project configuration
-├── pubspec.lock            # Resolved dependency versions
-├── analysis_options.yaml   # Dart analysis rules
-└── README.md               # Project documentation
+```powershell
+git clone --branch main --single-branch https://github.com/Vinzy0/calm-kaba.git
+cd calm-kaba
+flutter pub get
+flutter run
 ```
 
-## Limitations
+## Key decisions
 
-- The application does not diagnose anxiety disorders.
-- Detection results may be inaccurate or affected by recording conditions.
-- Behavioral indicators may differ between individuals and may overlap with other conditions.
-- The selected symptoms do not represent every possible manifestation of anxiety.
-- Coping techniques may not be suitable for everyone.
+- Keep camera frames in memory and score seven independent LightGBM models on the device.
+- Show **Unavailable** when tracking is insufficient, so missing evidence stays distinct from a low score.
+- Check Kotlin features and native scores against the Python pipeline. The app is for screening and education only.
 
-Users should consult qualified healthcare professionals regarding concerns about their mental or physical health. The application should not be relied upon during medical or mental health emergencies.
+This public portfolio repository documents a team thesis project. Keep participant data out of the repository.
 
-## Privacy and Data Handling
+## What the AI got wrong
 
-The handling of camera recordings, extracted features, and screening results depends on the application's implementation.
+On a later development branch, an AI-assisted implementation reused a calibration baseline across scans. The fix recalibrated each scan to match the training setup. [Implementation](https://github.com/Vinzy0/calm-kaba/commit/3d8caf9) · [Fix](https://github.com/Vinzy0/calm-kaba/commit/ae65213)
 
-Sensitive information, participant recordings, private datasets, API keys, and credentials should not be committed to this repository without appropriate authorization and safeguards.
+[Study notes and interview questions](docs/STUDY_NOTES.md)
 
-Document the application's actual data collection, processing, storage, and access practices before distributing it.
+## Symptoms List
 
-## Project Status
-
-This project is under development. Features, model implementation, and supported platforms may change as development and testing progress.
-
-## License
-
-No license has been specified. Unless a license is added, others should not assume they have permission to reuse, modify, or distribute this project's code.
+<img src="flutter_01.png" alt="Calm Kaba Symptoms List screen with symptom cards and bottom navigation" width="240">
