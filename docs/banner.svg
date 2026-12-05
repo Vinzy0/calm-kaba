@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360" role="img" aria-labelledby="t d">
+  <title id="t">Quiet signals. Read on-device.</title>
+  <desc id="d">Calm Kaba is an Android app that screens anxiety-related behaviors from the camera with seven on-device models. The landmarks and bars are decorative, not real results.</desc>
+  <rect width="1280" height="360" rx="24" fill="#141417"/>
+  <g font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif">
+    <text x="58" y="122" fill="#ECEBE8" font-size="62" font-weight="600" letter-spacing="-2">Quiet signals.</text>
+    <text x="58" y="190" fill="#CFC3F0" font-size="62" font-weight="600" letter-spacing="-2">Read on-device.</text>
+    <text x="61" y="242" fill="#CFCFCB" font-size="22">Screens anxiety-related behaviors from the camera.</text>
+    <path d="M61 272H650" stroke="#2A2A2E"/>
+    <text x="61" y="308" fill="#9A9A9A" font-size="17" xml:space="preserve">Flutter + Kotlin<tspan fill="#CFC3F0">   ·   </tspan>7 on-device models<tspan fill="#CFC3F0">   ·   </tspan>Team thesis</text>
+    <g transform="translate(760 43)">
+      <rect width="460" height="274" rx="18" fill="#1C1C20"/>
+      <g fill="none" stroke="#5A5A60" stroke-width="3" stroke-linecap="round">
+        <path d="M28 64V48h16M180 48h16v16M196 200v16h-16M44 216H28v-16"/>
+      </g>
+      <ellipse cx="112" cy="132" rx="50" ry="62" fill="none" stroke="#3A3A40" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>
+      <g stroke="#5A5A60" stroke-width="2" fill="none" stroke-linecap="round">
+        <path d="M84 110Q94 104 104 110M120 110Q130 104 140 110M112 124V146M96 166Q112 176 128 166"/>
+      </g>
+      <g fill="#ECEBE8">
+        <circle cx="84" cy="110" r="3"/><circle cx="104" cy="110" r="3"/><circle cx="120" cy="110" r="3"/><circle cx="140" cy="110" r="3"/>
+        <circle cx="112" cy="124" r="3"/><circle cx="96" cy="166" r="3"/><circle cx="128" cy="166" r="3"/>
+      </g>
+      <g fill="#CFC3F0"><circle cx="94" cy="117" r="4.5"/><circle cx="130" cy="117" r="4.5"/><circle cx="112" cy="146" r="4.5"/><circle cx="112" cy="171" r="4.5"/></g>
+      <text x="236" y="52" fill="#9A9A9A" font-size="14">Seven behavior scores</text>
+      <g stroke-linecap="round" stroke-width="8">
+        <g stroke="#2A2A2E"><path d="M236 76H432M236 100H432M236 124H432M236 148H432M236 172H432M236 196H432M236 220H432"/></g>
+        <g stroke="#CFC3F0"><path d="M236 76H352M236 100H290M236 124H392M236 148H316M236 196H270M236 220H338"/></g>
+        <path d="M236 172H410" stroke="#EEDC9A"/>
+      </g>
+      <circle cx="34" cy="246" r="4" fill="#C3DDBF"/>
+      <text x="46" y="251" fill="#9A9A9A" font-size="14">Frames stay in memory</text>
+    </g>
+  </g>
+</svg>
