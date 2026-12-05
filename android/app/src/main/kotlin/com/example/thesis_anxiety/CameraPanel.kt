@@ -7,6 +7,7 @@
 package com.example.thesis_anxiety
 
 import android.Manifest
+import android.content.ContentValues
 import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.*
@@ -24,6 +25,7 @@ import android.os.PowerManager
 import android.os.Process
 import android.os.SystemClock
 import android.os.Looper
+import android.provider.MediaStore
 import android.util.Range
 import android.util.Rational
 import android.util.Log
@@ -38,6 +40,7 @@ import androidx.camera.core.*
 import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.video.*
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import com.google.mediapipe.framework.image.BitmapImageBuilder
@@ -54,6 +57,7 @@ import com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarker
 import com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarkerResult
 import io.flutter.plugin.platform.PlatformView
 import org.json.JSONObject
+import java.io.File
 import java.util.concurrent.Callable
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -133,6 +137,9 @@ class CameraPanel(private val activity: MainActivity, private val emit: (Map<Str
     @Volatile var cameraXRotation = true
     /** ADPF work target for the next scan in ms (0 = off), e.g. 50 for 20 fps or 33.3 for 30 fps. */
     @Volatile var hintTargetMs = 0.0
+    /** Next scan: also save the camera picture (no sound, no landmarks) to Download/Calm Kaba. */
+    @Volatile var saveVideo = false
+    private var recording: Recording? = null
     private val hints = WorkHints(activity)
     @Volatile private var previewHidden = false
     private val discardSurface = Preview.SurfaceProvider { request ->
@@ -310,11 +317,24 @@ class CameraPanel(private val activity: MainActivity, private val emit: (Map<Str
                     try { prepare(image,id,mirrored) } catch (e: Throwable) { fail(id,e) }
                 }
                 // Shared ViewPort gives analysis the exact crop shown in the preview.
-                val group = UseCaseGroup.Builder().addUseCase(usePreview).addUseCase(useAnalysis)
-                    .setViewPort(ViewPort.Builder(Rational(preview.width.coerceAtLeast(1),preview.height.coerceAtLeast(1)),rotation)
-                        .setScaleType(ViewPort.FILL_CENTER).build()).build()
+                val viewPort = ViewPort.Builder(Rational(preview.width.coerceAtLeast(1),preview.height.coerceAtLeast(1)),rotation)
+                    .setScaleType(ViewPort.FILL_CENTER).build()
+                fun group(video: UseCase?) = UseCaseGroup.Builder().addUseCase(usePreview).addUseCase(useAnalysis)
+                    .apply { video?.let { addUseCase(it) } }.setViewPort(viewPort).build()
+                // Small video so the encoder takes little from the scan; mirrored like the preview.
+                val video = if (saveVideo) VideoCapture.Builder(Recorder.Builder()
+                    .setQualitySelector(QualitySelector.from(Quality.SD,FallbackStrategy.higherQualityOrLowerThan(Quality.SD))).build())
+                    .setTargetRotation(rotation).setMirrorMode(MirrorMode.MIRROR_MODE_ON_FRONT_ONLY).build() else null
                 camera.unbindAll()
-                val bound = camera.bindToLifecycle(activity,selector,group)
+                val bound = try { camera.bindToLifecycle(activity,selector,group(video)) } catch (e: IllegalArgumentException) {
+                    if (video == null) throw e
+                    // This phone can't stream preview, analysis and video at once: the scan still runs.
+                    Log.w("CalmCamera", "Video not supported with analysis", e)
+                    event(id,mapOf("type" to "video", "message" to "This phone can't save video during a scan."))
+                    camera.unbindAll()
+                    camera.bindToLifecycle(activity,selector,group(null))
+                }
+                if (video != null && camera.isBound(video)) startRecording(video,id)
                 diag.realtimeClock = try {
                     Camera2CameraInfo.from(bound.cameraInfo).getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE) ==
                         CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE_REALTIME
@@ -324,6 +344,25 @@ class CameraPanel(private val activity: MainActivity, private val emit: (Map<Str
                     else "Hold position; the first result comes in about 5 seconds"))
             } catch (e: Throwable) { fail(id,e) }
         },ContextCompat.getMainExecutor(activity))
+    }
+    /** Records to Download/Calm Kaba (Android 10+), else the app's own files folder, like saveText. No sound. */
+    private fun startRecording(video: VideoCapture<Recorder>, id: Int) {
+        val name = "Calm Kaba scan ${java.text.SimpleDateFormat("yyyy-MM-dd HH-mm-ss",java.util.Locale.US).format(java.util.Date())}.mp4"
+        val (pending, where) = if (Build.VERSION.SDK_INT >= 29) video.output.prepareRecording(activity,
+            MediaStoreOutputOptions.Builder(activity.contentResolver,MediaStore.Downloads.EXTERNAL_CONTENT_URI).setContentValues(ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME,name); put(MediaStore.MediaColumns.MIME_TYPE,"video/mp4")
+                put(MediaStore.MediaColumns.RELATIVE_PATH,"Download/Calm Kaba")
+            }).build()) to "Download/Calm Kaba"
+            else File(activity.getExternalFilesDir(null),name).let { video.output.prepareRecording(activity,FileOutputOptions.Builder(it).build()) to it.parent }
+        recording = pending.start(ContextCompat.getMainExecutor(activity)) { e ->
+            when (e) {
+                is VideoRecordEvent.Start -> event(id,mapOf("type" to "recording"))
+                // Arrives after Stop, so it is not tied to this scan's generation.
+                is VideoRecordEvent.Finalize -> if (!disposed) emit(mapOf("type" to "video", "message" to
+                    if (!e.hasError() || e.error == VideoRecordEvent.Finalize.ERROR_SOURCE_INACTIVE) "Video saved to $where."
+                    else "The video couldn't be saved."))
+            }
+        }
     }
     /** Average luma (0-255) from a 32x24 sample grid; dark frames track worse. */
     private fun meanBrightness(b: Bitmap): Int {
@@ -451,6 +490,8 @@ class CameraPanel(private val activity: MainActivity, private val emit: (Map<Str
     fun stop() {
         running = false; generation.incrementAndGet()
         analysis?.clearAnalyzer(); analysis = null
+        // Stop before unbinding so the file is finished cleanly.
+        recording?.stop(); recording = null
         provider?.unbindAll()
         overlay.update(emptyList(),emptyList(),emptyList(),1,1,false,0)
         if (!worker.isShutdown) worker.execute { closeModels() }

@@ -5,6 +5,8 @@
 // - Status line: the user build shows only HOW MANY signs were detected,
 //   not which ones. The names are saved to the Scanning Log instead.
 // - Links to Scanning Log, Symptoms Info and the Coping Techniques.
+// - After the user taps Stop, an optional check-in text to their trusted
+//   contact (Settings), with a calm 'Not this time' banner first.
 // The heavy work (camera, MediaPipe, LightGBM) runs in Kotlin;
 // this page only talks to it through DetectionService.
 
@@ -14,6 +16,7 @@ import 'theme/design_system.dart';
 import 'services/detection_service.dart';
 import 'services/log_service.dart';
 import 'services/navigation_observer.dart';
+import 'services/profile.dart';
 import 'components/camera_preview.dart';
 import 'components/diagnostics_panel.dart';
 
@@ -57,6 +60,16 @@ class _HomePageState extends State<HomePage>
   List<BehaviorResult> _results = [];
   double? _fps;
 
+  /// Different signs saved during this scan, for the check-in text.
+  final Set<String> _scanSigns = {};
+
+  /// True once the phone has actually started saving this scan's video.
+  bool _recording = false;
+
+  /// 'Video saved ...' shown in the camera box for a few seconds after Stop.
+  String? _videoNote;
+  Timer? _videoNoteTimer;
+
   /// Latest tracking packet. Per-frame packets rebuild only the progress line.
   final _tracking = ValueNotifier<Map<dynamic, dynamic>>({});
 
@@ -70,11 +83,17 @@ class _HomePageState extends State<HomePage>
         _detectionService.setOption('hintTarget', _hintTargetMs = 33.3),
       );
     }
+    unawaited(_detectionService.setOption('saveVideo', Profile.saveVideo));
     _updateSubscription = _detectionService.updates.listen((packet) {
       if (!mounted ||
           (!_isDetecting &&
               packet['type'] != 'stopped' &&
-              packet['type'] != 'error')) {
+              packet['type'] != 'error' &&
+              packet['type'] != 'video')) {
+        return;
+      }
+      if (packet['type'] == 'video') {
+        _showVideoNote(packet['message'] as String);
         return;
       }
       if (packet['type'] == 'tracking') {
@@ -85,9 +104,12 @@ class _HomePageState extends State<HomePage>
         switch (packet['type']) {
           case 'status':
             _status = packet['message'] as String;
+          case 'recording':
+            _recording = true;
           case 'error':
           case 'stopped':
             _isDetecting = false;
+            _recording = false;
             _status = packet['message'] as String;
             _results = [];
           case 'tracking':
@@ -136,7 +158,8 @@ class _HomePageState extends State<HomePage>
         }
       } else {
         // Continuous Scan: save this detection (symptom + time) to the
-        // Scanning Log on the phone. Only text is saved, never video.
+        // Scanning Log on the phone. Only text is saved here (video is a separate switch).
+        _scanSigns.add(result.label);
         try {
           await _logService.addLog(
             result.label,
@@ -188,6 +211,7 @@ class _HomePageState extends State<HomePage>
     unawaited(_updateSubscription?.cancel());
     unawaited(_detectionService.dispose());
     _tracking.dispose();
+    _videoNoteTimer?.cancel();
     super.dispose();
   }
 
@@ -195,6 +219,7 @@ class _HomePageState extends State<HomePage>
     if (_isDetecting || !_cameraReady) return;
     setState(() {
       _isDetecting = true;
+      _scanSigns.clear();
       _results = [];
       _fps = null;
       _tracking.value = {};
@@ -203,10 +228,74 @@ class _HomePageState extends State<HomePage>
     unawaited(_detectionService.startDetection(mode: mode));
   }
 
+  /// Only the Stop button can send a check-in, never leaving the page or app.
+  void _onStopTapped() {
+    _stopDetection();
+    if (Profile.shouldCheckIn(_scanSigns.length)) _offerCheckIn();
+  }
+
+  /// Calm banner, no countdown and no names. Sends only if left to time out.
+  void _offerCheckIn() {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger
+        .showSnackBar(
+          SnackBar(
+            backgroundColor: AppColors.textPrimary,
+            duration: const Duration(seconds: 8),
+            persist: false, // With an action it would otherwise never time out.
+            content: Text(
+              'Sending a check-in to your ${Profile.contactLabel}.',
+              style: const TextStyle(color: Colors.white),
+            ),
+            action: SnackBarAction(
+              label: 'Not this time',
+              textColor: AppColors.celadon,
+              onPressed: () {},
+            ),
+          ),
+        )
+        .closed
+        .then((reason) async {
+          if (reason != SnackBarClosedReason.timeout) return;
+          final message = await Profile.sendCheckIn();
+          if (message != null) {
+            messenger.showSnackBar(
+              SnackBar(
+                backgroundColor: AppColors.textPrimary,
+                content: Text(
+                  message,
+                  style: const TextStyle(color: Colors.white),
+                ),
+              ),
+            );
+          }
+        });
+  }
+
+  /// After the scan: replaces 'Tap Scan Now' for a few seconds. During a scan
+  /// (the phone can't record and analyze at once) it is a short banner instead.
+  void _showVideoNote(String message) {
+    if (_isDetecting) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.textPrimary,
+          content: Text(message, style: const TextStyle(color: Colors.white)),
+        ),
+      );
+      return;
+    }
+    _videoNoteTimer?.cancel();
+    setState(() => _videoNote = message);
+    _videoNoteTimer = Timer(const Duration(seconds: 5), () {
+      if (mounted) setState(() => _videoNote = null);
+    });
+  }
+
   void _stopDetection() {
     if (_isDetecting && mounted) {
       setState(() {
         _isDetecting = false;
+        _recording = false;
         _results = [];
         _tracking.value = {};
         _fps = null;
@@ -305,7 +394,7 @@ class _HomePageState extends State<HomePage>
                 const SizedBox(width: 8),
                 ElevatedButton(
                   onPressed: _isDetecting
-                      ? _stopDetection
+                      ? _onStopTapped
                       : _cameraReady
                       ? () => _startDetection(mode)
                       : null,
@@ -370,12 +459,29 @@ class _HomePageState extends State<HomePage>
                               ),
                             ),
                             const SizedBox(height: 16),
-                            const Text(
-                              'Tap Scan Now to open the camera',
+                            Text(
+                              _videoNote ?? 'Tap Scan Now to open the camera',
                               textAlign: TextAlign.center,
-                              style: TextStyle(color: Colors.white),
+                              style: const TextStyle(color: Colors.white),
                             ),
                           ],
+                        ),
+                      ),
+                    ),
+                  ),
+                // Small, quiet recording dot so the user knows video is being saved.
+                if (_isDetecting && _recording)
+                  Positioned(
+                    top: 12,
+                    right: 12,
+                    child: Semantics(
+                      label: 'Recording',
+                      child: Container(
+                        width: 10,
+                        height: 10,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFE5484D),
+                          shape: BoxShape.circle,
                         ),
                       ),
                     ),
@@ -471,10 +577,48 @@ class _HomePageState extends State<HomePage>
                 ],
                 const SizedBox(height: 12),
                 Text(
-                  'Behavioral model scores are not a diagnosis. Video is not saved.',
+                  'Behavioral model scores are not a diagnosis.',
                   style: AppTypography.bodySmall.copyWith(
                     color: AppColors.textPrimary,
                   ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Save a video of this scan',
+                            style: AppTypography.bodyMedium.copyWith(
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          Text(
+                            'Video is only saved on this phone, in Download/Calm Kaba. No sound.',
+                            style: AppTypography.bodySmall.copyWith(
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    // Locked during a scan: changing it would restart the camera.
+                    Switch(
+                      value: Profile.saveVideo,
+                      onChanged: _isDetecting
+                          ? null
+                          : (value) async {
+                              await Profile.save('save_video', value);
+                              await _detectionService.setOption(
+                                'saveVideo',
+                                value,
+                              );
+                              if (mounted) setState(() {});
+                            },
+                    ),
+                  ],
                 ),
                 if (_userBuild)
                   _developerSwitch(
@@ -762,7 +906,6 @@ class _HomePageState extends State<HomePage>
 
   @override
   Widget build(BuildContext context) {
-    final isLightMode = Theme.of(context).brightness == Brightness.light;
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
@@ -771,55 +914,39 @@ class _HomePageState extends State<HomePage>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SizedBox(height: 16),
-              // Header Text & Theme Toggle Row
+              // Header text and the Settings gear
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'You are safe here.',
-                      style: AppTypography.headlineMedium.copyWith(
-                        color: AppColors.primary,
-                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'You are safe here.',
+                            style: AppTypography.headlineMedium.copyWith(
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(
+                            Icons.settings_outlined,
+                            color: AppColors.primary,
+                          ),
+                          tooltip: 'Settings',
+                          onPressed: () =>
+                              Navigator.pushNamed(context, '/settings'),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Take a slow breath. We\'ll gently check in on your posture, breathing rhythm, and micro-tension.',
+                      "Take a slow breath. We'll gently check in on your posture, breathing rhythm, and micro-tension.",
                       style: AppTypography.bodyMedium.copyWith(
                         color: AppColors.primary,
                       ),
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Switch to Light Mode',
-                          style: AppTypography.titleSmall.copyWith(
-                            color: AppColors.primary,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Switch(
-                          value: isLightMode,
-                          activeTrackColor: AppColors.primary.withValues(
-                            alpha: 0.5,
-                          ),
-                          activeThumbColor: AppColors.primary,
-                          inactiveThumbColor: AppColors.primary,
-                          onChanged: (value) {
-                            AppTheme.themeModeNotifier.value = value
-                                ? ThemeMode.light
-                                : ThemeMode.dark;
-                          },
-                        ),
-                        const SizedBox(width: 8),
-                        Icon(
-                          isLightMode ? Icons.light_mode : Icons.dark_mode,
-                          color: AppColors.primary,
-                        ),
-                      ],
                     ),
                   ],
                 ),

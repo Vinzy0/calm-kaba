@@ -58,6 +58,7 @@ dependencies {
     implementation("androidx.camera:camera-camera2:$cameraX")
     implementation("androidx.camera:camera-lifecycle:$cameraX")
     implementation("androidx.camera:camera-view:$cameraX")
+    implementation("androidx.camera:camera-video:$cameraX")
     implementation("com.google.mediapipe:tasks-vision:0.10.33")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")

@@ -75,9 +75,30 @@ class _SymptomListPageState extends State<SymptomListPage> {
     );
   }
 
-  Future<void> _launchUrl(String urlString) async {
+  /// A full-width tappable row under Common Treatments.
+  Widget _buildActionButton(IconData icon, String label, VoidCallback onTap) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: OutlinedButton.icon(
+        onPressed: onTap,
+        icon: Icon(icon, color: AppColors.primary),
+        label: Align(
+          alignment: Alignment.centerLeft,
+          child: Text(label, style: AppTypography.bodyMedium.copyWith(color: AppColors.primary)),
+        ),
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size.fromHeight(48),
+          side: const BorderSide(color: AppColors.primary),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _launchUrl(String urlString, {LaunchMode mode = LaunchMode.platformDefault}) async {
     final Uri url = Uri.parse(urlString);
-    if (!await launchUrl(url)) {
+    if (!await launchUrl(url, mode: mode)) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Could not open link $urlString')),
@@ -163,6 +184,10 @@ class _SymptomListPageState extends State<SymptomListPage> {
                     ),
                     const SizedBox(height: 8),
                     ...(data['treatments'] as List<String>).map((treatment) => _buildBulletPoint(treatment)),
+                    for (final (label, route) in data['tryInApp'] as List<(String, String)>? ?? const <(String, String)>[])
+                      _buildActionButton(Icons.self_improvement, 'Try it in the app: $label', () => Navigator.pushNamed(context, route)),
+                    if (data['video'] case (String title, String by, String url))
+                      _buildActionButton(Icons.play_circle_outline, 'Watch a guide on YouTube: $title ($by)', () => _launchUrl(url, mode: LaunchMode.externalApplication)),
                   ],
 
                   // Links Section

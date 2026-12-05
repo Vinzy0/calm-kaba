@@ -21,6 +21,25 @@ void main() {
     expect(report, contains('10:10 PM  Fear'));
   });
 
+  test('report says who it is from and when signs show up', () {
+    final report = buildReport(
+      [
+        LogEntry(symptom: 'Fear', timestamp: DateTime(2026, 11, 14, 22, 10)),
+        LogEntry(symptom: 'Fear', timestamp: DateTime(2026, 11, 15, 23, 30)),
+        LogEntry(symptom: 'Fidgeting', timestamp: DateTime(2026, 11, 15, 9)),
+      ],
+      DateTime(2026, 11, 16),
+      role: 'Student',
+      name: 'Ana',
+    );
+
+    expect(report, contains('Name: Ana\nUser type: Student\n'));
+    expect(report, contains('FOR A COUNSELOR READING THIS'));
+    expect(report, contains('noticed on 2 different days.'));
+    expect(report, contains('most in the night (2 of 3)'));
+    expect(buildReport([], DateTime(2026, 11, 16)), isNot(contains('Name:')));
+  });
+
   test('empty report says so', () {
     expect(buildReport([], DateTime(2026, 11, 15)), contains('No detections'));
   });

@@ -109,7 +109,8 @@ class _CognitiveReframingPageState extends State<CognitiveReframingPage> {
     } else if (written) {
       final keep = await _askChoice(
         'Keep this reflection?',
-        'You can look back on it later at the bottom of this page.',
+        'You can look back on it later at the bottom of this page. '
+            'A copy is also saved to Download/Calm Kaba.',
         'Let it go',
         'Keep it',
       );

@@ -162,9 +162,11 @@ class DetectionService {
           channelPackets.clear();
           return;
         }
+        // 'video' (saved or not) arrives after Stop.
         if (!_running &&
             packet['type'] != 'stopped' &&
-            packet['type'] != 'error') {
+            packet['type'] != 'error' &&
+            packet['type'] != 'video') {
           return;
         }
         if (packet['type'] == 'stopped' || packet['type'] == 'error') {

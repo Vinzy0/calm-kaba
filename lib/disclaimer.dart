@@ -1,12 +1,21 @@
 // WHAT THIS FILE DOES
-// Disclaimer page (the '?' button): not a diagnosis, limits of the camera,
-// and the National Mental Health Crisis Hotline numbers.
+// Disclaimer page (the '?' button and Settings): not a diagnosis, limits of
+// the camera, and the National Mental Health Crisis Hotline numbers.
+// On first launch it has no back button and an 18+ checkbox before Continue.
 
 import 'package:flutter/material.dart';
 import 'theme/design_system.dart';
 
-class DisclaimerPage extends StatelessWidget {
-  const DisclaimerPage({super.key});
+class DisclaimerPage extends StatefulWidget {
+  final bool firstLaunch;
+  const DisclaimerPage({super.key, this.firstLaunch = false});
+
+  @override
+  State<DisclaimerPage> createState() => _DisclaimerPageState();
+}
+
+class _DisclaimerPageState extends State<DisclaimerPage> {
+  bool _adult = false;
 
   Widget _buildDisclaimerSection(String title, String description) {
     return Padding(
@@ -47,19 +56,20 @@ class DisclaimerPage extends StatelessWidget {
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: IconButton(
-                        icon: const Icon(
-                          Icons.arrow_back_ios_new,
-                          color: AppColors.primary,
+                    if (!widget.firstLaunch)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: IconButton(
+                          icon: const Icon(
+                            Icons.arrow_back_ios_new,
+                            color: AppColors.primary,
+                          ),
+                          onPressed: () => Navigator.of(context).pop(),
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
+                          tooltip: 'Back',
                         ),
-                        onPressed: () => Navigator.of(context).pop(),
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
-                        tooltip: 'Back',
                       ),
-                    ),
                     Center(
                       child: Text(
                         'Disclaimer',
@@ -196,21 +206,63 @@ class DisclaimerPage extends StatelessWidget {
                     'to label, judge, or make assumptions about others.',
               ),
 
+              _buildDisclaimerSection(
+                '11. Your Profile and Trusted Contact',
+                'Your profile and your trusted contact are saved only on '
+                    'this phone. There are no accounts. If you turn on '
+                    'check-in texts, Calm Kaba sends a text from your phone '
+                    'to your trusted contact after a scan that found signs '
+                    'of anxiety. The text never names your symptoms, and you '
+                    'can stop it each time or turn it off in Settings. '
+                    'Normal texting charges may apply.',
+              ),
+
+              _buildDisclaimerSection(
+                '12. Scan Videos',
+                'A scan is recorded only if you turn on "Save a video of '
+                    'this scan". The video has no sound, is saved only on '
+                    'this phone in Download/Calm Kaba, and is never '
+                    'uploaded. You can delete it anytime from your Files '
+                    'or Gallery app.',
+              ),
+
+              if (widget.firstLaunch)
+                CheckboxListTile(
+                  value: _adult,
+                  onChanged: (v) => setState(() => _adult = v ?? false),
+                  controlAffinity: ListTileControlAffinity.leading,
+                  contentPadding: EdgeInsets.zero,
+                  activeColor: AppColors.primary,
+                  side: const BorderSide(color: AppColors.primary, width: 2),
+                  title: Text(
+                    "I confirm I'm 18 or older and I've read this.",
+                    style: AppTypography.bodyMedium,
+                  ),
+                ),
+
               const SizedBox(height: 8),
 
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed: () => Navigator.of(context).pop(),
+                  onPressed: !widget.firstLaunch
+                      ? () => Navigator.of(context).pop()
+                      : _adult
+                      ? () => Navigator.pushReplacementNamed(context, '/setup')
+                      : null,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
+                    // Faded pink until the 18+ box is ticked, so it stays visible on lime.
+                    disabledBackgroundColor: AppColors.primary.withValues(
+                      alpha: 0.4,
+                    ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(30),
                     ),
                     padding: const EdgeInsets.symmetric(vertical: 16),
                   ),
                   child: Text(
-                    'I Understand',
+                    widget.firstLaunch ? 'Continue' : 'I Understand',
                     style: AppTypography.titleMedium.copyWith(
                       color: Colors.white,
                     ),

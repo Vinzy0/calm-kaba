@@ -8,6 +8,7 @@ import 'package:thesis_anxiety/coping_techniques/cognitive_reframing.dart';
 import 'package:thesis_anxiety/detection_instant.dart';
 import 'package:thesis_anxiety/services/detection_service.dart';
 import 'package:thesis_anxiety/services/log_service.dart';
+import 'package:thesis_anxiety/services/profile.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:thesis_anxiety/theme/design_system.dart';
 
@@ -135,6 +136,39 @@ void main() {
       );
     },
   );
+  test('the video-saved message still arrives after Stop', () async {
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    for (final name in ['calm/detection', 'calm/detection/events']) {
+      messenger.setMockMethodCallHandler(
+        MethodChannel(name),
+        (_) async => null,
+      );
+    }
+    final service = DetectionService();
+    final types = <Object?>[];
+    final subscription = service.updates.listen((p) => types.add(p['type']));
+    await service.startDetection(mode: DetectionMode.continuous);
+    await service.stopDetection();
+    // The phone finishes the file after the scan has stopped.
+    for (final type in ['prediction', 'video']) {
+      await messenger.handlePlatformMessage(
+        'calm/detection/events',
+        const StandardMethodCodec().encodeSuccessEnvelope({
+          'type': type,
+          'message': 'Video saved to Download/Calm Kaba.',
+        }),
+        (_) {},
+      );
+    }
+    await Future<void>.delayed(Duration.zero);
+    expect(types, ['video']);
+    await subscription.cancel();
+    await service.dispose();
+    for (final name in ['calm/detection', 'calm/detection/events']) {
+      messenger.setMockMethodCallHandler(MethodChannel(name), null);
+    }
+  });
   testWidgets('instant result fits a small phone with model details', (
     tester,
   ) async {
@@ -164,14 +198,18 @@ void main() {
     tester,
   ) async {
     GoogleFonts.config.allowRuntimeFetching = false;
+    SharedPreferences.setMockInitialValues({});
+    await tester.runAsync(Profile.load);
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
-    await tester.binding.setSurfaceSize(const Size(430, 1100));
+    await tester.binding.setSurfaceSize(const Size(430, 1300));
     await tester.pumpWidget(
       MaterialApp(theme: AppTheme.lightTheme, home: const HomePage()),
     );
     expect(find.text('Camera detection requires Android'), findsOneWidget);
     expect(find.text('Scan Now'), findsOneWidget);
-    expect(find.textContaining('Video is not saved.'), findsOneWidget);
+    // Video is saved only after the user turns this on.
+    expect(find.text('Save a video of this scan'), findsOneWidget);
+    expect(tester.widget<Switch>(find.byType(Switch).first).value, isFalse);
     await tester.tap(find.text('Continuous Scan').first);
     await tester.pump();
     expect(tester.takeException(), isNull);

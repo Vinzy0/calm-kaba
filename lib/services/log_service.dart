@@ -3,7 +3,7 @@
 // - LogService: the detection history (symptom + time).
 // - Reflections: the kept reframing journal entries.
 // - buildReport(): the readable .txt report for the Download button.
-// No video or images are ever saved.
+// Scan videos are separate: CameraPanel.kt saves them only if the user turns it on.
 
 import 'dart:io';
 import 'package:flutter/services.dart';
@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import 'package:intl/intl.dart';
+import 'profile.dart';
 import 'symptom_data.dart';
 
 /// Saves a text file on this phone where the user can open it
@@ -184,14 +185,34 @@ class LogService {
     final now = DateTime.now();
     return saveTextFile(
       'calm_kaba_results_${fileStamp(now)}.txt',
-      buildReport(await getLogs(), now),
+      buildReport(
+        await getLogs(),
+        now,
+        role: Profile.role,
+        name: Profile.name,
+      ),
     );
   }
-
 }
 
-/// The downloaded results: a plain-language summary first, then every detection by day.
-String buildReport(List<LogEntry> logs, DateTime now) {
+String _partOfDay(int hour) => hour < 5
+    ? 'night'
+    : hour < 12
+    ? 'morning'
+    : hour < 17
+    ? 'afternoon'
+    : hour < 21
+    ? 'evening'
+    : 'night';
+
+/// The downloaded results: who it's from, a plain-language summary, then every
+/// detection by day. Written so a student can hand it to a counselor.
+String buildReport(
+  List<LogEntry> logs,
+  DateTime now, {
+  String? role,
+  String name = '',
+}) {
   final day = DateFormat('MMMM d, y');
   final time = DateFormat('h:mm a');
   final sorted = [...logs]..sort((a, b) => a.timestamp.compareTo(b.timestamp));
@@ -199,26 +220,55 @@ String buildReport(List<LogEntry> logs, DateTime now) {
   for (final log in sorted) {
     counts[log.symptom] = (counts[log.symptom] ?? 0) + 1;
   }
-  final ranked = counts.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+  final ranked = counts.entries.toList()
+    ..sort((a, b) => b.value.compareTo(a.value));
   final out = StringBuffer()
     ..writeln('CALM KABA - YOUR SCANNING RESULTS')
-    ..writeln('Saved on ${day.format(now)} at ${time.format(now)}')
+    ..writeln('Saved on ${day.format(now)} at ${time.format(now)}');
+  if (name.isNotEmpty) out.writeln('Name: $name');
+  if (role != null) out.writeln('User type: $role');
+  out
     ..writeln()
-    ..writeln('This report lists the signs Calm Kaba noticed during your scans.')
+    ..writeln(
+      'This report lists the signs Calm Kaba noticed during your scans.',
+    )
     ..writeln('It is not a diagnosis. If anxiety is affecting your daily life,')
     ..writeln('please reach out to a counselor or mental health professional.')
+    ..writeln()
+    ..writeln('FOR A COUNSELOR READING THIS')
+    ..writeln('Calm Kaba uses the phone camera to look for 7 signs of anxiety in')
+    ..writeln('the face and body. Each scan starts by recording how this person')
+    ..writeln('looks while sitting calmly, and a sign is counted only when they')
+    ..writeln('move clearly differently from that. Please treat these as notes')
+    ..writeln('to start a conversation, not as test results.')
     ..writeln();
   if (sorted.isEmpty) {
     out.writeln('No detections have been saved yet.');
     return out.toString();
   }
+  final days = {for (final log in sorted) day.format(log.timestamp)}.length;
+  final parts = <String, int>{};
+  for (final log in sorted) {
+    final part = _partOfDay(log.timestamp.hour);
+    parts[part] = (parts[part] ?? 0) + 1;
+  }
+  final busiest = parts.entries.reduce((a, b) => b.value > a.value ? b : a);
   out
     ..writeln('SUMMARY')
-    ..writeln('From ${day.format(sorted.first.timestamp)} to ${day.format(sorted.last.timestamp)}, '
-        'Calm Kaba noticed ${sorted.length} sign${sorted.length == 1 ? '' : 's'}:');
+    ..writeln(
+      'From ${day.format(sorted.first.timestamp)} to ${day.format(sorted.last.timestamp)}, '
+      'Calm Kaba noticed ${sorted.length} sign${sorted.length == 1 ? '' : 's'}:',
+    );
   for (final e in ranked) {
     out.writeln('  - ${e.key}: ${e.value} time${e.value == 1 ? '' : 's'}');
   }
+  out
+    ..writeln()
+    ..writeln('Signs were noticed on $days different day${days == 1 ? '' : 's'}.')
+    ..writeln(
+      'They came up most in the ${busiest.key} '
+      '(${busiest.value} of ${sorted.length}).',
+    );
   out
     ..writeln()
     ..writeln('WHAT THESE MEAN');
@@ -230,7 +280,9 @@ String buildReport(List<LogEntry> logs, DateTime now) {
         ..writeln();
     }
   }
-  out.writeln('Try the Coping Techniques in the app when you notice these signs.');
+  out.writeln(
+    'Try the Coping Techniques in the app when you notice these signs.',
+  );
   out
     ..writeln()
     ..writeln('ALL DETECTIONS');

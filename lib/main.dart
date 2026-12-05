@@ -1,6 +1,7 @@
 // WHAT THIS FILE DOES
 // App entry point. Starts Calm Kaba, sets the light/dark themes,
-// and lists every page (route) the app can open.
+// and lists every page (route) the app can open. The first launch starts
+// at the disclaimer, then "Who are you?" (welcome.dart).
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -17,10 +18,14 @@ import 'coping_techniques/box_breathing.dart';
 import 'coping_techniques/cognitive_reframing.dart';
 import 'disclaimer.dart';
 import 'services/navigation_observer.dart';
+import 'services/profile.dart';
+import 'settings.dart';
+import 'welcome.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   GoogleFonts.config.allowRuntimeFetching = false;
+  await Profile.load();
   runApp(const MyApp());
 }
 
@@ -41,7 +46,10 @@ class MyApp extends StatelessWidget {
           navigatorObservers: [detectionRouteObserver],
           initialRoute: '/',
           routes: {
-            '/': (context) => const MainScreen(),
+            // First launch (no profile yet) starts at the disclaimer.
+            '/': (context) => Profile.role == null
+                ? const DisclaimerPage(firstLaunch: true)
+                : const MainScreen(),
             '/home': (context) => const HomePage(),
             '/copingTechniques': (context) =>
                 const CopingTechniquesPage(isBottomNav: false),
@@ -55,6 +63,8 @@ class MyApp extends StatelessWidget {
             '/boxBreathing': (context) => const BoxBreathingPage(),
             '/cognitiveReframing': (context) => const CognitiveReframingPage(),
             '/disclaimer': (context) => const DisclaimerPage(),
+            '/setup': (context) => const ProfileSetupPage(),
+            '/settings': (context) => const SettingsPage(),
           },
         );
       },
